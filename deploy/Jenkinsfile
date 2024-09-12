@@ -1,0 +1,71 @@
+pipeline {
+    agent any
+
+    tools {
+        nodejs 'NodeJS' // Ensure this matches the NodeJS installation name configured in Jenkins
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git 'https://github.com/KiranVH/KiranAwsRepo'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                script {
+                    sh 'npm install'
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                script {
+                    sh 'npm test'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                script {
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    docker.build('my-react-app')
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                script {
+                    withDockerRegistry([credentialsId: 'dockerhub-credentials', url: '']) {
+                        docker.image('my-react-app').push('latest')
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                // Add deployment steps here if needed, e.g., deploy to a cloud service
+                echo 'Deploy steps go here'
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts '**/build/**/*'
+            junit '**/test-results/**/*.xml'
+        }
+    }
+}
